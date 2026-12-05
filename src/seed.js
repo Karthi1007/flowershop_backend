@@ -50,7 +50,7 @@ for (const p of products) {
     isFeatured: !!p.isFeatured,
     isBestSeller: !!p.isBestSeller,
     reviewCount: p.reviewCount || 0,
-    rating: 4.6 + Math.round(Math.random() * 4) / 10,
+    rating: p.rating || 0,
     keywords: [...p.flowers.map((f) => `${f.toLowerCase()} ${cat.name.toLowerCase()}`), ...(cat.keywords || []).slice(0, 2)],
   });
   created++;

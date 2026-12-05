@@ -24,7 +24,7 @@ export const stats = asyncHandler(async (_req, res) => {
         { $match: { ...notCancelled, createdAt: { $gte: since } } },
         {
           $group: {
-            _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: "Asia/Kolkata" } },
+            _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: "Asia/Singapore" } },
             revenue: { $sum: "$total" },
             orders: { $sum: 1 },
           },
@@ -48,7 +48,7 @@ export const stats = asyncHandler(async (_req, res) => {
   for (let i = 0; i < 14; i++) {
     const d = new Date(since);
     d.setDate(since.getDate() + i);
-    const key = d.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    const key = d.toLocaleDateString("en-CA", { timeZone: "Asia/Singapore" });
     series.push({ date: key, revenue: map[key]?.revenue || 0, orders: map[key]?.orders || 0 });
   }
 

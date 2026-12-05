@@ -2,8 +2,12 @@ import Order, { ORDER_STATUSES } from "../models/Order.js";
 import Product from "../models/Product.js";
 import { ApiError, asyncHandler } from "../utils/asyncHandler.js";
 
-const FREE_DELIVERY_ABOVE = 999;
-const DELIVERY_FEE = 79;
+// Singapore dollars
+const FREE_DELIVERY_ABOVE = 80;
+const DELIVERY_FEE = 12;
+
+// "+65 9123 4567" -> "91234567"
+const sgPhone = (p) => String(p || "").replace(/\D/g, "").replace(/^65(?=\d{8}$)/, "").slice(-8);
 
 // Public: prices are always recalculated on the server from the database.
 export const createOrder = asyncHandler(async (req, res) => {
@@ -22,18 +26,18 @@ export const createOrder = asyncHandler(async (req, res) => {
     return { product: p._id, name: p.name, image: p.images?.[0], price: p.price, quantity };
   });
 
-  const subtotal = lines.reduce((s, l) => s + l.price * l.quantity, 0);
+  const subtotal = Math.round(lines.reduce((s, l) => s + l.price * l.quantity, 0) * 100) / 100;
   const deliveryFee = subtotal >= FREE_DELIVERY_ABOVE ? 0 : DELIVERY_FEE;
 
   const order = await Order.create({
     user: req.user?._id,
-    customer,
+    customer: { ...customer, phone: sgPhone(customer?.phone) },
     shippingAddress,
     items: lines,
     deliveryDate,
     deliverySlot,
     giftMessage,
-    paymentMethod: paymentMethod === "upi" ? "upi" : "cod",
+    paymentMethod: paymentMethod === "paynow" ? "paynow" : "cod",
     notes,
     subtotal,
     deliveryFee,
@@ -47,7 +51,7 @@ export const createOrder = asyncHandler(async (req, res) => {
 // Public order tracking: needs order number AND the phone used.
 export const trackOrder = asyncHandler(async (req, res) => {
   const { orderNumber, phone } = req.query;
-  const order = await Order.findOne({ orderNumber: String(orderNumber || "").toUpperCase(), "customer.phone": String(phone || "") })
+  const order = await Order.findOne({ orderNumber: String(orderNumber || "").toUpperCase(), "customer.phone": sgPhone(phone) })
     .select("orderNumber status items total deliveryDate deliverySlot createdAt")
     .lean();
   if (!order) throw new ApiError(404, "No order found with those details");

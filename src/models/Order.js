@@ -19,15 +19,15 @@ const orderSchema = new mongoose.Schema(
     user: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
     customer: {
       name: { type: String, required: true },
-      phone: { type: String, required: true },
+      phone: { type: String, required: true, match: [/^[3689]\d{7}$/, "Enter a valid 8-digit Singapore phone number"] },
       email: String,
     },
     shippingAddress: {
-      line1: { type: String, required: true },
-      line2: String,
-      city: { type: String, required: true },
-      state: String,
-      pincode: { type: String, required: true },
+      line1: { type: String, required: true }, // block & street, e.g. "Blk 123 Toa Payoh Lor 1"
+      unit: String, // e.g. "#05-123"
+      building: String, // condo / building name
+      city: { type: String, default: "Singapore" },
+      postalCode: { type: String, required: true, match: [/^\d{6}$/, "Postal code must be 6 digits"] },
     },
     deliveryDate: Date,
     deliverySlot: String,
@@ -36,7 +36,7 @@ const orderSchema = new mongoose.Schema(
     subtotal: Number,
     deliveryFee: Number,
     total: Number,
-    paymentMethod: { type: String, enum: ["cod", "upi", "online"], default: "cod" },
+    paymentMethod: { type: String, enum: ["cod", "paynow", "online"], default: "cod" },
     paymentStatus: { type: String, enum: ["pending", "paid", "refunded"], default: "pending" },
     status: { type: String, enum: ORDER_STATUSES, default: "pending" },
     notes: String,
