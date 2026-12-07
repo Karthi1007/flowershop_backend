@@ -7,6 +7,8 @@ import * as prod from "../controllers/productController.js";
 import * as ord from "../controllers/orderController.js";
 import * as enq from "../controllers/enquiryController.js";
 import { stats } from "../controllers/dashboardController.js";
+import * as settings from "../controllers/settingsController.js";
+import rateLimit from "express-rate-limit";
 
 const r = Router();
 const admin = [protect, adminOnly];
@@ -47,6 +49,12 @@ r.post("/enquiries", enq.createEnquiry);
 r.get("/enquiries", ...admin, enq.listEnquiries);
 r.patch("/enquiries/:id", ...admin, enq.updateEnquiry);
 r.delete("/enquiries/:id", ...admin, enq.deleteEnquiry);
+
+// Delivery charges (distance based)
+const quoteLimiter = rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false });
+r.get("/delivery/quote", quoteLimiter, settings.deliveryQuote);
+r.get("/settings/delivery", settings.getDeliverySettings);
+r.put("/settings/delivery", ...admin, settings.updateDeliverySettings);
 
 // Dashboard
 r.get("/dashboard/stats", ...admin, stats);

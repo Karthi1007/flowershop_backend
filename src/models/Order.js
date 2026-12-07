@@ -35,6 +35,9 @@ const orderSchema = new mongoose.Schema(
     items: { type: [orderItemSchema], validate: (v) => v.length > 0 },
     subtotal: Number,
     deliveryFee: Number,
+    deliveryDistanceKm: Number, // straight-line km from the shop (null if postal code couldn't be located)
+    deliveryRule: String, // which charge rule applied, e.g. "Free delivery within 6 km"
+    deliveryLocation: { lat: Number, lng: Number },
     total: Number,
     paymentMethod: { type: String, enum: ["cod", "paynow", "online"], default: "cod" },
     paymentStatus: { type: String, enum: ["pending", "paid", "refunded"], default: "pending" },

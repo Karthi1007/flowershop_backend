@@ -1,17 +1,15 @@
 import Order, { ORDER_STATUSES } from "../models/Order.js";
 import Product from "../models/Product.js";
 import { ApiError, asyncHandler } from "../utils/asyncHandler.js";
+import { quoteDelivery } from "../utils/delivery.js";
 
-// Singapore dollars
-const FREE_DELIVERY_ABOVE = 80;
-const DELIVERY_FEE = 12;
 
 // "+65 9123 4567" -> "91234567"
 const sgPhone = (p) => String(p || "").replace(/\D/g, "").replace(/^65(?=\d{8}$)/, "").slice(-8);
 
 // Public: prices are always recalculated on the server from the database.
 export const createOrder = asyncHandler(async (req, res) => {
-  const { customer, shippingAddress, items, deliveryDate, deliverySlot, giftMessage, paymentMethod, notes } = req.body;
+  const { customer, shippingAddress, items, deliveryDate, deliverySlot, giftMessage, notes } = req.body;
   if (!Array.isArray(items) || !items.length) throw new ApiError(400, "Your cart is empty");
 
   const ids = items.map((i) => i.productId);
@@ -27,7 +25,9 @@ export const createOrder = asyncHandler(async (req, res) => {
   });
 
   const subtotal = Math.round(lines.reduce((s, l) => s + l.price * l.quantity, 0) * 100) / 100;
-  const deliveryFee = subtotal >= FREE_DELIVERY_ABOVE ? 0 : DELIVERY_FEE;
+  // Delivery charge is always recalculated here from the postal code and the admin's distance rules
+  const quote = await quoteDelivery(String(shippingAddress?.postalCode || "").trim(), subtotal);
+  const deliveryFee = quote.fee;
 
   const order = await Order.create({
     user: req.user?._id,
@@ -37,11 +37,14 @@ export const createOrder = asyncHandler(async (req, res) => {
     deliveryDate,
     deliverySlot,
     giftMessage,
-    paymentMethod: paymentMethod === "paynow" ? "paynow" : "cod",
+    paymentMethod: "cod", // cash on delivery only for now
     notes,
     subtotal,
     deliveryFee,
-    total: subtotal + deliveryFee,
+    deliveryDistanceKm: quote.distanceKm,
+    deliveryRule: quote.rule,
+    deliveryLocation: quote.location || undefined,
+    total: Math.round((subtotal + deliveryFee) * 100) / 100,
   });
 
   await Promise.all(lines.map((l) => Product.updateOne({ _id: l.product }, { $inc: { stock: -l.quantity } })));
